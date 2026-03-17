@@ -1,0 +1,8 @@
+langchain
+langchain-google-genai
+requests
+python-dotenv
+SQLAlchemy
+psycopg2-binary
+tavily-python
+simpleeval
