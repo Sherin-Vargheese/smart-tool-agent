@@ -6,3 +6,4 @@ SQLAlchemy
 psycopg2-binary
 tavily-python
 simpleeval
+langchain-community

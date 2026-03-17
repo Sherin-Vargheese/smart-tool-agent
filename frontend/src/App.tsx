@@ -56,7 +56,11 @@ function App() {
       setMessages(prev => [...prev, { role: 'bot', content: output, steps }]);
       if (steps) setCurrentSteps(steps);
     } catch (error) {
-      setMessages(prev => [...prev, { role: 'bot', content: "Error connecting to the agent." }]);
+      let errorMessage = "Error connecting to the agent.";
+      if (axios.isAxiosError(error) && error.response && error.response.data && error.response.data.detail) {
+        errorMessage = error.response.data.detail;
+      }
+      setMessages(prev => [...prev, { role: 'bot', content: errorMessage }]);
     } finally {
       setIsLoading(false);
     }

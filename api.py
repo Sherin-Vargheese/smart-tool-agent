@@ -5,6 +5,8 @@ from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 from agent import run_agent
 
+from google.api_core.exceptions import ResourceExhausted
+
 app = FastAPI()
 
 # --- CORS ---
@@ -46,6 +48,12 @@ async def chat(request: ChatRequest):
             "output": response["output"],
             "steps": steps,
         }
+    
+    except ResourceExhausted:
+        raise HTTPException(
+            status_code=429,
+            detail="API quota exceeded. Please check your plan and billing details.",
+        )
 
     except Exception as e:
         # Log the full traceback server-side

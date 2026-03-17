@@ -1,19 +1,45 @@
+from langchain_core.runnables import Runnable
 from langchain.agents import AgentExecutor, create_react_agent
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_groq import ChatGroq
 from langchain_core.prompts import PromptTemplate
 from langchain.memory import ConversationBufferWindowMemory
 from config import Config
 from tools import tools
+from langchain.cache import InMemoryCache
+from langchain.globals import set_llm_cache
 
+# --- Caching ---
+set_llm_cache(InMemoryCache())
+
+# --- Circuit Breaker ---
+FAILED_CALLS = 0
+
+class CircuitBreakerLLM(Runnable):
+    def __init__(self, llm):
+        self.llm = llm
+
+    def invoke(self, *args, **kwargs):
+        global FAILED_CALLS
+        if FAILED_CALLS >= 3:
+            return "LLM temporarily unavailable due to repeated failures."
+
+        try:
+            result = self.llm.invoke(*args, **kwargs)
+            FAILED_CALLS = 0  # Reset on success
+            return result
+        except Exception as e:
+            FAILED_CALLS += 1
+            # Re-raise the exception to be handled by the agent's error handling
+            raise e
 
 # --- LLM ---
-llm = ChatGoogleGenerativeAI(
+base_llm = ChatGoogleGenerativeAI(
     model="gemini-2.5-flash",
     google_api_key=Config.GOOGLE_API_KEY,
     temperature=0,
     convert_system_message_to_human=True,
 )
+llm = CircuitBreakerLLM(base_llm)
 
 
 # --- Prompt ---
@@ -79,7 +105,7 @@ def _build_executor(memory: ConversationBufferWindowMemory) -> AgentExecutor:
         tools=tools,
         memory=memory,
         verbose=True,
-        max_iterations=10,
+        max_iterations=5,
         handle_parsing_errors=True,
         return_intermediate_steps=True,
     )

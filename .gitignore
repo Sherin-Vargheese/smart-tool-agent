@@ -37,3 +37,6 @@ smarttoolagent_pgdata/
 dist/
 build/
 *.egg-info/
+
+# Blog post
+medium-blog-post.md
